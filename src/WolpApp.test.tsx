@@ -4,32 +4,73 @@ import { WolpApp } from "../components/WolpApp";
 
 afterEach(() => cleanup());
 
-function enterApp() {
-  render(<WolpApp />);
-  fireEvent.click(screen.getByRole("button", { name: /Yönetim merkezine gir/i }));
-}
+describe("Wolp Personal AI tanıtım sitesi", () => {
+  it("temel semantik bölgeleri ve ana mesajı gösterir", () => {
+    render(<WolpApp />);
 
-describe("Wolp Personal AI arayüzü", () => {
-  it("giriş ekranından ana Chat görünümüne geçer", () => {
-    enterApp();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /İşlerin sen dinlenirken de akışta kalsın/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("sayfa içi ana navigasyon bağlantılarını sunar", () => {
+    render(<WolpApp />);
+
     expect(screen.getByRole("navigation", { name: "Ana menü" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Wolp Personal AI" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Aktif görev ayrıntıları")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Özellikler" })).toHaveAttribute("href", "#ozellikler");
+    expect(screen.getByRole("link", { name: "Nasıl çalışır?" })).toHaveAttribute("href", "#nasil-calisir");
+    expect(screen.getByRole("link", { name: "Güvenlik" })).toHaveAttribute("href", "#guvenlik");
   });
 
-  it("aktif görev panelini kapatıp yeniden açar", () => {
-    enterApp();
-    fireEvent.click(screen.getByRole("button", { name: "Görev panelini kapat" }));
-    expect(screen.queryByLabelText("Aktif görev ayrıntıları")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Aktif görev/i }));
-    expect(screen.getByLabelText("Aktif görev ayrıntıları")).toBeInTheDocument();
+  it("mobil menüyü erişilebilir biçimde açıp kapatır", () => {
+    render(<WolpApp />);
+
+    const openButton = screen.getByRole("button", { name: "Menüyü aç" });
+    expect(openButton).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(openButton);
+
+    const closeButton = screen.getByRole("button", { name: "Menüyü kapat" });
+    expect(closeButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("navigation", { name: "Ana menü" })).toHaveClass("is-open");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Menüyü aç" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("yedi ana bölüm arasında geçiş yapar", () => {
-    enterApp();
-    for (const page of ["Görevler", "Projeler", "Wolp", "Dosyalar", "Entegrasyonlar", "Ayarlar"]) {
-      fireEvent.click(screen.getByRole("button", { name: page }));
-      expect(screen.getByRole("heading", { name: page, level: 2 })).toBeInTheDocument();
+  it("bir navigasyon bağlantısı seçildiğinde mobil menüyü kapatır", () => {
+    render(<WolpApp />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Menüyü aç" }));
+    fireEvent.click(screen.getByRole("link", { name: "Özellikler" }));
+
+    expect(screen.getByRole("button", { name: "Menüyü aç" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("özellik, iş akışı ve güvenlik içeriğini gösterir", () => {
+    render(<WolpApp />);
+
+    expect(screen.getByRole("heading", { name: "Her şey tek çalışma alanında" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "AI iş akışları seninle çalışsın" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Kontrol her zaman sende" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hedefini anlat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Kritik kararlar otomatikleşmez." })).toBeInTheDocument();
+  });
+
+  it("kritik çağrı bağlantılarını ürün önizlemesine yönlendirir", () => {
+    render(<WolpApp />);
+
+    const links = screen.getAllByRole("link", { name: /demoyu keşfet|ürün ekranını incele|örnek alanı keşfet/i });
+    expect(links.length).toBeGreaterThanOrEqual(3);
+
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", "#demo");
     }
   });
 });
