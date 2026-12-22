@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Site | 5e1df1db-cc8</title>
+  <meta name="description" content="Demo amaçlı, erişilebilir ve mobil uyumlu tek sayfalık site.">
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --panel-2: #182245;
+      --text: #eef2ff;
+      --muted: #b9c2e2;
+      --brand: #7c9cff;
+      --brand-2: #9f7cff;
+      --line: rgba(255,255,255,.12);
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+      --radius: 18px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124,156,255,.20), transparent 28%),
+        radial-gradient(circle at top right, rgba(159,124,255,.16), transparent 22%),
+        linear-gradient(180deg, #0b1020 0%, #09101d 100%);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 12px;
+      top: -44px;
+      background: #fff;
+      color: #000;
+      padding: 10px 14px;
+      border-radius: 10px;
+      z-index: 999;
+      transition: top .2s ease;
+    }
+    .skip-link:focus { top: 12px; }
+
+    .wrap {
+      width: min(var(--max), calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(9, 16, 29, .72);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 72px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: .2px;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 10px 24px rgba(124,156,255,.28);
+    }
+
+    .nav-toggle {
+      display: none;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 10px;
+      padding: 0;
+      margin: 0;
+      align-items: center;
+    }
+
+    nav a {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 12px;
+      text-decoration: none;
+      color: var(--muted);
+      border-radius: 12px;
+    }
+    nav a:hover, nav a[aria-current="page"] {
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+    }
+
+    main { padding: 28px 0 64px; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr .7fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-copy {
+      padding: 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .95rem;
+      margin-bottom: 18px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+    }
+
+    h1, h2, h3 { line-height: 1.15; margin: 0 0 14px; }
+    h1 { font-size: clamp(2.1rem, 4vw, 4rem); max-width: 12ch; }
+    p { margin: 0 0 16px; color: var(--muted); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      border: 1px solid transparent;
+      font-weight: 700;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: #081122;
+    }
+    .btn.secondary {
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .hero-side {
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .stat {
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.35rem;
+      margin-bottom: 4px;
+    }
+
+    section {
+      padding: 28px 0 0;
+      scroll-margin-top: 92px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .feature, .panel {
+      padding: 22px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+    }
+    .feature h3 { font-size: 1.1rem; }
+
+    .timeline {
+      display: grid;
+      gap: 14px;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+    }
+    .num {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(124,156,255,.25), rgba(159,124,255,.25));
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+    label { font-weight: 700; display: block; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      padding: 12px 14px;
+      font: inherit;
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    .hint { font-size: .92rem; color: var(--muted); }
+
+    footer {
+      padding: 28px 0 40px;
+      color: var(--muted);
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .features { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .nav-toggle { display: inline-flex; }
+      nav {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        top: 72px;
+        background: rgba(9,16,29,.98);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 10px;
+        box-shadow: var(--shadow);
+        display: none;
+      }
+      nav[data-open="true"] { display: block; }
+      nav ul { flex-direction: column; align-items: stretch; }
+      nav a { width: 100%; }
+      .topbar { position: relative; }
+      .hero-copy { padding: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#icerik">İçeriğe atla</a>
+
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="#anasayfa" aria-label="Demo Site ana sayfa">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Demo Site</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="menuBtn">
+        Menü
+      </button>
+
+      <nav id="site-nav" aria-label="Ana gezinme">
+        <ul>
+          <li><a href="#anasayfa" aria-current="page">Ana Sayfa</a></li>
+          <li><a href="#ozellikler">Özellikler</a></li>
+          <li><a href="#akis">Akış</a></li>
+          <li><a href="#iletisim">İletişim</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <div class="wrap">
+      <section id="anasayfa" class="hero" aria-labelledby="hero-title">
+        <div class="card hero-copy">
+          <div class="eyebrow">Tek sayfa demo • erişilebilir • mobil uyumlu</div>
+          <h1 id="hero-title">Net, sade ve çalışan bir site iskeleti.</h1>
+          <p>
+            Bu sayfa yalnızca yerel demo amaçlıdır. Bölüm bağlantıları çalışır, menü mobilde açılıp kapanır ve klavye ile kullanılabilir.
+          </p>
+          <p>
+            Form alanı örnektir; başarılı gönderim mesajı ya da dış servis entegrasyonu içermez.
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="#ozellikler">Özellikleri gör</a>
+            <a class="btn secondary" href="#iletisim">İletişim bölümüne git</a>
+          </div>
+        </div>
+
+        <aside class="card hero-side" aria-label="Özet bilgiler">
+          <div class="stat">
+            <strong>1 dosya</strong>
+            <span class="hint">Harici bağımlılık yok</span>
+          </div>
+          <div class="stat">
+            <strong>4 bölüm</strong>
+            <span class="hint">Çalışan iç bağlantılar</span>
+          </div>
+          <div class="stat">
+            <strong>Klavye dostu</strong>
+            <span class="hint">Menü ve odak stilleri hazır</span>
+          </div>
+        </aside>
+      </section>
+
+      <section id="ozellikler" aria-labelledby="features-title">
+        <div class="section-head">
+          <div>
+            <h2 id="features-title">Özellikler</h2>
+            <p>Temel kullanım senaryoları için temiz ve anlaşılır bir yapı.</p>
+          </div>
+        </div>
+        <div class="grid features">
+          <article class="feature">
+            <h3>Mobil menü</h3>
+            <p>Dar ekranlarda menü butonla açılır, kapatılır ve klavye ile kullanılabilir.</p>
+          </article>
+          <article class="feature">
+            <h3>İç bağlantılar</h3>
+            <p>Sayfa içi bölüm linkleri doğrudan ilgili alana kaydırır.</p>
+          </article>
+          <article class="feature">
+            <h3>Erişilebilirlik</h3>
+            <p>Skip link, odak görünümleri ve uygun semantik etiketler eklenmiştir.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="akis" aria-labelledby="flow-title">
+        <div class="section-head">
+          <div>
+            <h2 id="flow-title">Akış</h2>
+            <p>Bu demo sitenin nasıl kullanıldığını gösteren kısa bir sıra.</p>
+          </div>
+        </div>
+        <div class="timeline">
+          <div class="step">
+            <div class="num">1</div>
+            <div>
+              <h3>Yukarıdaki menüden bir bölüm seçin</h3>
+              <p>Hızlı gezinme için üst menü veya alt bölüm bağlantılarını kullanın.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">2</div>
+            <div>
+              <h3>İçeriği inceleyin</h3>
+              <p>Demo içerik, gerçek bir ürün tanıtımı gibi düzenlenmiştir ancak uydurma sonuç iddiası içermez.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">3</div>
+            <div>
+              <h3>İletişim formunu görüntüleyin</h3>
+              <p>Form yalnızca örnek alanlardan oluşur; gönderim davranışı tanımlanmaz.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="iletisim" aria-labelledby="contact-title">
+        <div class="section-head">
+          <div>
+            <h2 id="contact-title">İletişim</h2>
+            <p>Gerçek veri toplama veya dış servis entegrasyonu yoktur.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <form>
+            <div>
+              <label for="ad">Ad</label>
+              <input id="ad" name="ad" type="text" autocomplete="name" placeholder="Adınızı yazın">
+            </div>
+            <div>
+              <label for="eposta">E-posta</label>
+              <input id="eposta" name="eposta" type="email" autocomplete="email" placeholder="ornek@domain.com">
+            </div>
+            <div>
+              <label for="mesaj">Mesaj</label>
+              <textarea id="mesaj" name="mesaj" placeholder="Mesajınızı yazın"></textarea>
+            </div>
+            <button class="btn primary" type="button" aria-describedby="form-hint">Gönder</button>
+            <p class="hint" id="form-hint">Bu demo sürümünde gönderim işlemi yapılmaz.</p>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <div>© Demo Site</div>
+      <div>demo-site/5e1df1db-cc8/index.html</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('menuBtn');
+      const nav = document.getElementById('site-nav');
+      const links = nav.querySelectorAll('a');
+
+      function setOpen(open) {
+        nav.dataset.open = open ? 'true' : 'false';
+        btn.setAttribute('aria-expanded', String(open));
+      }
+
+      btn.addEventListener('click', function () {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        setOpen(open);
+      });
+
+      links.forEach(function (link) {
+        link.addEventListener('click', function () {
+          setOpen(false);
+        });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setOpen(false);
+      });
+
+      setOpen(false);
+    })();
+  </script>
+</body>
+</html>
