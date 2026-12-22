@@ -5,7 +5,7 @@ on:
   repository_dispatch:
     types: [wolp_cloud_task]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '2-57/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
