@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Minimal ve erişilebilir portföy sitesi." />
+  <title>Portföy | Demo Site</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-strong: #ffffff;
+      --text: #111111;
+      --muted: #5f6368;
+      --line: rgba(17, 17, 17, 0.12);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --shadow: 0 18px 50px rgba(17, 17, 17, 0.08);
+      --radius: 24px;
+      --max: 1120px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(17, 17, 17, 0.04), transparent 26%),
+        var(--bg);
+      line-height: 1.5;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 1rem;
+      top: -4rem;
+      z-index: 1000;
+      padding: 0.85rem 1rem;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      transition: top 0.2s ease;
+    }
+
+    .skip-link:focus {
+      top: 1rem;
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      width: min(var(--max), calc(100% - 2rem));
+      margin: 0 auto;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(20px);
+      background: rgba(245, 245, 247, 0.72);
+      border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 76px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22);
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .nav-links a {
+      padding: 0.7rem 0.95rem;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      background: var(--surface-strong);
+      color: var(--text);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-strong);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .menu-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    main {
+      padding-bottom: 5rem;
+    }
+
+    .hero {
+      padding: clamp(4rem, 7vw, 7rem) 0 3rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.8rem;
+      margin-bottom: 1.2rem;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 7vw, 5.6rem);
+      line-height: 0.96;
+      letter-spacing: -0.06em;
+      max-width: 11ch;
+    }
+
+    .hero-copy {
+      margin-top: 1.3rem;
+      max-width: 60ch;
+      font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+      color: var(--muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-top: 2rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.9rem 1.25rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      color: var(--text);
+      font-weight: 600;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(17, 17, 17, 0.06);
+      outline: none;
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .hero-panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.6));
+      border: 1px solid rgba(17, 17, 17, 0.08);
+      border-radius: var(--radius);
+      padding: 1.3rem;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-card {
+      background: var(--surface-strong);
+      border: 1px solid rgba(17, 17, 17, 0.08);
+      border-radius: 20px;
+      padding: 1.1rem;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: flex-start;
+      margin-bottom: 1.1rem;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #111 0%, #374151 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .avatar::before,
+    .avatar::after {
+      content: "";
+      position: absolute;
+      inset: auto;
+      background: rgba(255,255,255,0.95);
+      border-radius: 999px;
+    }
+
+    .avatar::before {
+      width: 16px;
+      height: 16px;
+      left: 16px;
+      top: 18px;
+    }
+
+    .avatar::after {
+      width: 22px;
+      height: 22px;
+      right: 13px;
+      bottom: 12px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+
+    .metric {
+      background: rgba(245, 245, 247, 0.9);
+      border: 1px solid rgba(17, 17, 17, 0.06);
+      border-radius: 18px;
+      padding: 0.9rem;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+    }
+
+    section {
+      padding: 2.2rem 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      letter-spacing: -0.04em;
+    }
+
+    .section-head p {
+      max-width: 54ch;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .services {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(17, 17, 17, 0.08);
+      border-radius: var(--radius);
+      padding: 1.3rem;
+      box-shadow: 0 1px 0 rgba(255,255,255,0.5) inset;
+      backdrop-filter: blur(12px);
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      color: var(--muted);
+    }
+
+    .project-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .project {
+      padding: 1.4rem;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .project::after {
+      content: "";
+      position: absolute;
+      inset: auto -20% -30% auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,0.16), transparent 70%);
+      pointer-events: none;
+    }
+
+    .project-tag {
+      display: inline-flex;
+      width: fit-content;
+      padding: 0.45rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.10);
+      color: #1d4ed8;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .project h3 {
+      font-size: 1.35rem;
+      margin: 1rem 0 0.5rem;
+    }
+
+    .project p {
+      max-width: 42ch;
+      color: var(--muted);
+    }
+
+    .contact {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .contact-box {
+      padding: 1.4rem;
+    }
+
+    .contact-list {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .contact-list a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text);
+    }
+
+    .contact-list a:hover,
+    .contact-list a:focus-visible {
+      color: var(--accent);
+      outline: none;
+    }
+
+    footer {
+      padding: 2rem 0 3rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(17, 17, 17, 0.08);
+    }
+
+    .mobile-panel {
+      display: none;
+      padding: 0 0 1rem;
+    }
+
+    .mobile-panel[hidden] {
+      display: none !important;
+    }
+
+    .mobile-links {
+      display: grid;
+      gap: 0.35rem;
+      padding: 0.75rem;
+      background: var(--surface-strong);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .mobile-links a {
+      padding: 0.9rem 1rem;
+      border-radius: 14px;
+      color: var(--muted);
+    }
+
+    .mobile-links a:hover,
+    .mobile-links a:focus-visible {
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid,
+      .services,
+      .project-list,
+      .contact {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        max-width: 12ch;
+      }
+
+      .section-head {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 760px) {
+      nav > .nav-links {
+        display: none;
+      }
+
+      .menu-btn {
+        display: inline-flex;
+      }
+
+      .mobile-panel {
+        display: block;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        min-height: 68px;
+      }
+
+      .hero {
+        padding-top: 2.5rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#icerik">İçeriğe atla</a>
+
+  <header>
+    <div class="shell topbar">
+      <a class="brand" href="#anasayfa" aria-label="Ana sayfa">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Portföy</span>
+      </a>
+
+      <nav aria-label="Ana gezinme">
+        <div class="nav-links" role="list">
+          <a href="#hakkimda">Hakkımda</a>
+          <a href="#projeler">Projeler</a>
+          <a href="#hizmetler">Hizmetler</a>
+          <a href="#iletisim">İletişim</a>
+        </div>
+        <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileMenu" aria-label="Menüyü aç">
+          ☰
+        </button>
+      </nav>
+    </div>
+    <div class="shell mobile-panel" id="mobileMenu" hidden>
+      <div class="mobile-links" role="list">
+        <a href="#hakkimda">Hakkımda</a>
+        <a href="#projeler">Projeler</a>
+        <a href="#hizmetler">Hizmetler</a>
+        <a href="#iletisim">İletişim</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <section class="hero" id="anasayfa">
+      <div class="shell hero-grid">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Bağımsız tasarım ve geliştirme</div>
+          <h1>Minimal, net ve etkileyici bir portföy.</h1>
+          <p class="hero-copy">
+            Bu demo site, projelerinizi sade bir düzen, güçlü tipografi ve erişilebilir bir yapı ile öne çıkarmak için hazırlanmıştır.
+            Hızlı, anlaşılır ve mobil uyumlu bir deneyim sunar.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#projeler">Projeleri incele</a>
+            <a class="btn" href="#iletisim">İletişime geç</a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="Özet bilgiler">
+          <div class="panel-card">
+            <div class="panel-top">
+              <div>
+                <p style="color: var(--muted); font-size: 0.95rem; margin-bottom: 0.2rem;">Merhaba, ben</p>
+                <h2 style="font-size: 1.55rem; letter-spacing: -0.04em;">Yaratıcı bir ürün tasarımcısı</h2>
+              </div>
+              <div class="avatar" aria-hidden="true"></div>
+            </div>
+            <p style="color: var(--muted); max-width: 42ch;">Web arayüzleri, marka sayfaları ve küçük ölçekli ürün deneyimleri için sade ama güçlü çözümler.</p>
+            <div class="metrics" aria-label="Öne çıkan metrikler">
+              <div class="metric"><strong>8+</strong><span style="color: var(--muted); font-size: 0.95rem;">yıl deneyim</span></div>
+              <div class="metric"><strong>32</strong><span style="color: var(--muted); font-size: 0.95rem;">yayınlanan iş</span></div>
+              <div class="metric"><strong>100%</strong><span style="color: var(--muted); font-size: 0.95rem;">duyarlı tasarım</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="hakkimda">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Hakkımda</h2>
+          <p>Gereksiz süsten kaçınan, okunabilirliği yüksek ve kullanıcıyı merkeze alan dijital deneyimler tasarlıyorum.</p>
+        </div>
+        <div class="card">
+          <p style="color: var(--muted); max-width: 78ch;">
+            Benim yaklaşımım, fikri tek bakışta anlaşılır hale getirmek. Tasarım kararlarını sadeleştirip içerik hiyerarşisini güçlendirerek,
+            hem masaüstünde hem mobilde rahat kullanılan sayfalar oluşturuyorum. Bu sayfa, portföyünüz için temel bir demo olarak kullanılabilir.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="hizmetler">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Hizmetler</h2>
+          <p>Odaklı hizmet alanları; net kapsam, temiz sunum ve uygulanabilir çıktı.</p>
+        </div>
+        <div class="grid services">
+          <article class="card">
+            <h3>Web tasarımı</h3>
+            <p>Modern, sade ve performans odaklı arayüzler. İçerik öncelikli, erişilebilir ve responsive yapı.</p>
+          </article>
+          <article class="card">
+            <h3>Portföy sayfaları</h3>
+            <p>Projelerinizi öne çıkaran düzenler, güçlü tipografi ve net çağrı alanlarıyla desteklenen kişisel siteler.</p>
+          </article>
+          <article class="card">
+            <h3>Arayüz geliştirme</h3>
+            <p>Temiz HTML, CSS ve gerektiğinde hafif JavaScript ile çalışan, bakım dostu sayfa yapıları.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="projeler">
+      <div class="shell">
+        <div class="section-head">
+          <h2>Seçili projeler</h2>
+          <p>Gerçek içerik yerine demo projelerle yerleştirildi; kendi çalışmalarınızla kolayca değiştirebilirsiniz.</p>
+        </div>
+        <div class="project-list">
+          <article class="card project">
+            <div>
+              <span class="project-tag">Marka sitesi</span>
+              <h3>Stüdyo Ana Sayfası</h3>
+              <p>Kurumsal hissi güçlü, tek sayfalık bir tanıtım deneyimi. Öne çıkan mesaj, hizmetler ve iletişim tek akışta.</p>
+            </div>
+            <p style="color: var(--muted);">Tasarım sistemi: nötr zemin, tek vurgu rengi, büyük başlıklar.</p>
+          </article>
+          <article class="card project">
+            <div>
+              <span class="project-tag">Ürün deneyimi</span>
+              <h3>Dashboard Konsepti</h3>
+              <p>Bilgi yoğun arayüzlerde dahi sakin kalan, okunabilirliği yüksek ve erişilebilir bileşen düzeni.</p>
+            </div>
+            <p style="color: var(--muted);">Hiyerarşi, boşluk ve performans öncelikli yaklaşım.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="iletisim">
+      <div class="shell">
+        <div class="section-head">
+          <h2>İletişim</h2>
+          <p>Buradaki bilgiler demo amaçlıdır; gerçek bağlantıları kendi bilgilerinizle değiştirebilirsiniz.</p>
+        </div>
+        <div class="contact">
+          <div class="card contact-box">
+            <h3>Bir proje mi var?</h3>
+            <p style="color: var(--muted); margin-top: 0.6rem; max-width: 55ch;">Yeni bir web sitesi, portföy yenilemesi veya sade bir lansman sayfası için benimle iletişime geçebilirsiniz.</p>
+          </div>
+          <div class="card contact-box">
+            <h3>Bağlantılar</h3>
+            <ul class="contact-list">
+              <li><a href="mailto:merhaba@example.com">✉️ merhaba@example.com</a></li>
+              <li><a href="tel:+900000000000">📞 +90 000 000 00 00</a></li>
+              <li><a href="#anasayfa">⬆️ Yukarı dön</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>© 2026 Portföy Demo</span>
+      <span>Sade tasarım · Erişilebilir yapı · Mobil uyumlu</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('menuBtn');
+      const panel = document.getElementById('mobileMenu');
+      const links = panel.querySelectorAll('a');
+
+      function setOpen(open) {
+        btn.setAttribute('aria-expanded', String(open));
+        btn.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
+        panel.hidden = !open;
+        btn.textContent = open ? '✕' : '☰';
+      }
+
+      btn.addEventListener('click', function () {
+        const isOpen = btn.getAttribute('aria-expanded') === 'true';
+        setOpen(!isOpen);
+      });
+
+      links.forEach(function (link) {
+        link.addEventListener('click', function () {
+          setOpen(false);
+        });
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          const isOpen = btn.getAttribute('aria-expanded') === 'true';
+          if (isOpen) {
+            setOpen(false);
+            btn.focus();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
