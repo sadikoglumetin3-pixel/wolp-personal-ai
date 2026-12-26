@@ -74,24 +74,38 @@ export function screenDocument(html,width,endpoint){
     '<iframe id="screen" sandbox="allow-scripts" referrerpolicy="no-referrer" width="'+width+'" height="850" srcdoc="'+content+'"></iframe></body>';
 }
 
-async function pageChecks(html,execute,launch){
+// Keep logs independent of page content, environment variables and local paths.
+function diagnostic(e){
+  return /^(?:E[A-Z0-9_]{2,30}|SyntaxError|TypeError|RangeError)$/.test(e?.code??e?.name)
+    ? (e.code??e.name) : "UNKNOWN";
+}
+
+async function pageChecks(html,execute,launch,alternate){
   const results=[];
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   for(const [,attrs,source] of scripts){
     if(/\btype\s*=\s*["']application\/(?:ld\+)?json/i.test(attrs))continue;
     const mode=/\btype\s*=\s*["']?module/i.test(attrs)?"module":"commonjs";
     const r=execute(process.execPath,["--check","--input-type="+mode],{input:source,env:testEnv(),encoding:"utf8",timeout:10000});
+    if(r.error || r.signal)return [{label:"Test motoru",ok:false,output:"JS denetimi çalışmadı: "+diagnostic(r.error)}];
     if(r.status!==0)return [{label:"JavaScript",ok:false,output:String(r.stderr||"Betik kontrolü tamamlanamadı").slice(-1800)}];
   }
   if(scripts.length)results.push({label:"JavaScript",ok:true,output:""});
   for(const width of [390,1440]){
     let result;
-    for(let attempt=1;attempt<=2;attempt++){
-      result=await measureScreen(html,width,launch);
-      if(!result.issue)break;
+    const issues=[];
+    for(const browser of alternate ? ["Firefox","Chrome"] : ["Chrome","Firefox"]){
+      try { result=await measureScreen(html,width,launch,browser); }
+      catch(e){ result={issue:"Ölçüm başlatılamadı: "+diagnostic(e)}; }
+      if(!result.issue){
+        console.info("[Wolp] "+width+"px "+browser+" "+(result.ok?"PASS":"FAIL"));
+        break;
+      }
+      issues.push(browser+": "+result.issue);
+      console.warn("[Wolp] "+width+"px "+issues.at(-1));
     }
     if(result.issue){
-      results.push({label:"Tarayıcı",ok:false,output:width+"px: "+result.issue+" (2 deneme)"});
+      results.push({label:"Tarayıcı",ok:false,output:width+"px: "+issues.join("; ")});
       continue;
     }
     results.push({label:width===390?"Mobil":"Masaüstü",ok:result.ok,
@@ -102,16 +116,17 @@ async function pageChecks(html,execute,launch){
 
 // Loopback only, one new profile and one authenticated response per measurement.
 // No debugging port, no shared sessions, no virtual clock and no project files served.
-async function measureScreen(html,width,launch){
+async function measureScreen(html,width,launch,browser){
   const profile=mkdtempSync(join(tmpdir(),"wolp-screen-"));
   const path="/screen/"+crypto.randomUUID(),endpoint="/result/"+crypto.randomUUID();
   let origin,child,timer,loaded=false;
   const {promise,resolve:finish}=Promise.withResolvers();
+  const document=screenDocument(html,width,endpoint);
   const server=createServer((req,res)=>{
     if(req.method==="GET" && req.url===path && !loaded){
       loaded=true;
       res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer"});
-      res.end(screenDocument(html,width,endpoint));
+      res.end(document);
       return;
     }
     if(!loaded || req.method!=="POST" || req.url!==endpoint || req.headers.origin!==origin ||
@@ -139,12 +154,12 @@ async function measureScreen(html,width,launch){
     server.listen(0,"127.0.0.1");
     await once(server,"listening");
     origin="http://127.0.0.1:"+server.address().port;
-    timer=setTimeout(()=>finish({issue:loaded?"Sayfa açıldı ancak ölçüm zaman aşımına uğradı":"Chrome test sayfasını açamadı"}),20000);
-    child=launch("google-chrome",["--headless","--disable-gpu","--disable-background-networking","--no-first-run",
+    timer=setTimeout(()=>finish({issue:loaded?"Sayfa açıldı ancak ölçüm zaman aşımına uğradı":"Test sayfası açılmadı"}),20000);
+    child=browser==="Firefox" ? launch("firefox",["-headless","-no-remote","-profile",profile,origin+path],{env:testEnv(),stdio:"ignore"}) : launch("google-chrome",["--headless","--disable-gpu","--disable-background-networking","--no-first-run",
       "--no-default-browser-check","--window-size=1600,1000","--user-data-dir="+profile,origin+path],
       {env:testEnv(),stdio:"ignore"});
-    child.once("error",()=>finish({issue:"Chrome başlatılamadı"}));
-    child.once("exit",()=>finish({issue:"Chrome ölçüm tamamlanmadan kapandı"}));
+    child.once("error",e=>finish({issue:"Başlatılamadı: "+diagnostic(e)}));
+    child.once("exit",code=>finish({issue:"Ölçüm tamamlanmadan kapandı ("+(code??"sinyal")+")"}));
     return await promise;
   }catch{
     return {issue:"Tarayıcı test ortamı başlatılamadı"};
@@ -159,7 +174,8 @@ async function measureScreen(html,width,launch){
       await closed;
       clearTimeout(force);
     }
-    rmSync(profile,{recursive:true,force:true,maxRetries:3});
+    try { rmSync(profile,{recursive:true,force:true,maxRetries:3}); }
+    catch(e){ console.warn("[Wolp] Profil temizliği: "+diagnostic(e)); }
   }
 }
 
@@ -175,7 +191,7 @@ export function runChecks(directory = process.cwd(), execute = spawnSync, target
   if(target.single&&target.root){
     const path=join(directory,"index.html");
     if(realpathSync(path)!==path)throw Error("Geçersiz HTML yolu");
-    return pageChecks(readFileSync(path,"utf8"),execute,launch);
+    return pageChecks(readFileSync(path,"utf8"),execute,launch,target.alternate===true);
   }
   if (has("package.json")) {
     if(target.root)results.push({label:"Uygulama dizini",ok:true,output:""});
@@ -197,11 +213,28 @@ export function runChecks(directory = process.cwd(), execute = spawnSync, target
   return results;
 }
 
-if (process.env.WOLP_RUN_CHECKS === "1") {
+// Even an exception before the first browser launch must leave a failure report.
+export async function reportChecks(env,run=runChecks,write=appendFileSync){
+  let phase="Görev girdisi",results;
   try {
-    const event=JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));
-    const results=await runChecks(process.cwd(),spawnSync,event.client_payload?.wolp_checks??{});
-    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "report=" + Buffer.from(JSON.stringify(results)).toString("base64") + "\n");
-    process.exitCode = results.some((item) => !item.ok) ? 1 : 0;
-  } catch { process.exitCode = 1; }
+    const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,"utf8"));
+    phase="Test yürütme";
+    results=await run(process.cwd(),spawnSync,event.client_payload?.wolp_checks??{});
+    if(!Array.isArray(results)||!results.length)throw Error();
+  } catch(e){
+    const output=phase+" tamamlanamadı: "+diagnostic(e);
+    console.error("[Wolp] "+output);
+    results=[{label:"Test motoru",ok:false,output}];
+  }
+  if(!env.GITHUB_OUTPUT){console.error("[Wolp] GITHUB_OUTPUT eksik");return 1;}
+  const line="report="+Buffer.from(JSON.stringify(results)).toString("base64")+"\n";
+  try { write(env.GITHUB_OUTPUT,line); }
+  catch(e){
+    console.error("[Wolp] Rapor yazılamadı: "+diagnostic(e));
+    return 1;
+  }
+  console.info("[Wolp] Rapor kaydedildi: "+results.length+" kontrol");
+  return results.some(item=>item.ok!==true)?1:0;
 }
+
+if(process.env.WOLP_RUN_CHECKS==="1")process.exitCode=await reportChecks(process.env);
