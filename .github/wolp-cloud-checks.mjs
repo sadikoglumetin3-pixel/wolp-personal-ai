@@ -18,6 +18,33 @@ function projectRoot(directory,root){
   return target;
 }
 
+// Serialized into the opaque frame. Keep the identifier out of the page's DOM.
+function measure(id){
+  const send=parent.postMessage.bind(parent);
+  document.currentScript?.remove();
+  const errors=[];
+  function record(message){
+    if(errors.length<2)errors.push(String(message).slice(0,160));
+  }
+  addEventListener("error",e=>record("JS "+(e?.lineno??"?")+":"+(e?.colno??"?")+" "+(e?.message||"hata")));
+  addEventListener("unhandledrejection",e=>record("Promise: "+(e.reason?.message||"reddedildi")));
+  addEventListener("load",()=>setTimeout(()=>{
+    const d=document.documentElement;
+    if(!document.body?.innerText.trim())errors.push("Görünür metin yok");
+    if(d.scrollWidth>innerWidth+2){
+      let offender="",right=innerWidth+2;
+      for(const el of document.querySelectorAll("body *")){
+        const rect=el.getBoundingClientRect();
+        if(rect.right<=right)continue;
+        right=rect.right;
+        offender=el.localName+(el.id?"#"+el.id:el.classList.length?"."+el.classList[0]:"");
+      }
+      errors.push("Yatay taşma: "+(d.scrollWidth-innerWidth)+"px; içerik "+d.scrollWidth+"px; öğe "+offender.slice(0,80));
+    }
+    send({id,w:innerWidth,ok:!errors.length,detail:errors.join("; ")},"*");
+  },1000));
+}
+
 function pageChecks(html,execute){
   const results=[];
   const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
@@ -31,18 +58,30 @@ function pageChecks(html,execute){
   const dir=mkdtempSync(join(tmpdir(),"wolp-check-"));
   const file=join(dir,"screen.html");
   try{
+    const id=crypto.randomUUID();
     // An opaque-origin frame runs only inline code. Set the frame width independently
     // of the minimum host window width and capture real layout and script errors.
     const probe='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; form-action \'none\'; base-uri \'none\'">'+
-      '<script>let wolpErrors=0;addEventListener("error",()=>wolpErrors++);addEventListener("unhandledrejection",()=>wolpErrors++);addEventListener("load",()=>setTimeout(()=>{const d=document.documentElement;parent.postMessage({w:innerWidth,ok:!wolpErrors&&!!document.body.innerText.trim()&&d.scrollWidth<=innerWidth+2},"*")},300));</script>';
+      '<script>('+measure.toString()+')("'+id+'");</script>';
     const content=html.replace(/<head\b[^>]*>/i,s=>s+probe).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
     for(const width of [390,1440]){
-      writeFileSync(file,'<!doctype html><body><script>addEventListener("message",e=>{if(e.source===frames[0]&&e.data?.w==='+width+'&&e.data.ok===true)document.body.dataset.result="ok"})</script><iframe sandbox="allow-scripts" width="'+width+'" height="850" srcdoc="'+content+'"></iframe></body>');
-      const r=execute("google-chrome",["--headless","--disable-gpu","--disable-background-networking","--no-first-run","--virtual-time-budget=3000","--dump-dom",pathToFileURL(file).href],{timeout:25000,env:testEnv(),encoding:"utf8",maxBuffer:8000000});
-      const ok=r.status===0&&/<body data-result="ok">/.test(r.stdout);
-      results.push({label:r.status===0?(width===390?"Mobil":"Masaüstü"):"Tarayıcı",ok,output:ok?"":r.status===0?
-        "index.html: "+width+"px genişlikte boş görünüm, yatay taşma veya JS hatası.":"Chrome kontrolü başlatılamadı."});
-      if(r.status!==0)break;
+      const receiver='<script>addEventListener("message",e=>{const m=e.data;if(e.source!==frames[0]||m?.id!=="'+id+'"||m.w!=='+width+')return;'+
+        'document.body.dataset.result=m.ok===true?"ok":"fail:"+encodeURIComponent(String(m.detail).slice(0,520).toWellFormed())})</script>';
+      writeFileSync(file,'<!doctype html><body>'+receiver+'<iframe sandbox="allow-scripts" width="'+width+'" height="850" srcdoc="'+content+'"></iframe></body>');
+      let measured,issue;
+      for(const budget of [4000,8000]){
+        const r=execute("google-chrome",["--headless","--disable-gpu","--disable-background-networking","--no-first-run","--window-size=1600,1000","--virtual-time-budget="+budget,"--dump-dom",pathToFileURL(file).href],{timeout:25000,env:testEnv(),encoding:"utf8",maxBuffer:8000000});
+        measured=r.status===0&&r.stdout?.match(/<body data-result="(ok|fail:[^"]+)">/)?.[1];
+        if(measured)break;
+        issue=r.status===0?"ölçüm yanıtı alınamadı":r.error?.code==="ETIMEDOUT"?"zaman aşımı":"Chrome çalıştırılamadı";
+      }
+      if(!measured){
+        results.push({label:"Tarayıcı",ok:false,output:width+"px: "+issue+" (2 deneme)."});
+        break;
+      }
+      const ok=measured==="ok";
+      results.push({label:width===390?"Mobil":"Masaüstü",ok,
+        output:ok?"":"index.html: "+width+"px · "+decodeURIComponent(measured.slice(5))});
     }
   }finally{
     if(existsSync(file))unlinkSync(file);
