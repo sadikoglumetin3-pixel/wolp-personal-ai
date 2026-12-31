@@ -19,8 +19,57 @@ function projectRoot(directory,root){
   return target;
 }
 
+// Serialized into the opaque frame. Test local interactions only, never submit forms.
+export async function probeControls(){
+  const seen=new WeakSet();
+  const selector='button, input[type=button], [role=button], a[href]';
+  const visible=el=>el.getClientRects().length && getComputedStyle(el).visibility==="visible" &&
+    !el.closest('[inert], [hidden]') && (!el.checkVisibility||el.checkVisibility({opacityProperty:true}));
+  const eligible=el=>{
+    if(seen.has(el)||el.matches(':disabled, [aria-disabled=true]')||!visible(el))return false;
+    if((el.form && ["submit","reset","image"].includes(el.type))||el.closest('[aria-hidden=true]'))return false;
+    if(el.localName==="a"){
+      const href=el.getAttribute("href")?.trim()??"";
+      if(href && href!=="#" && !/^javascript:\s*(?:void\s*\(\s*0\s*\))?;?$/i.test(href))return false;
+    }
+    return true;
+  };
+  const snapshot=el=>{
+    const style=getComputedStyle(document.body);
+    const state=[...document.querySelectorAll(
+      '[open], [aria-expanded], [aria-pressed], [aria-selected], [aria-checked], [aria-current], input, select, textarea, :target'
+    )].map(node=>[node.id,node.open,node.checked,node.value,...["expanded","pressed","selected","checked","current"].map(k=>node.getAttribute("aria-"+k))]);
+    const images=[...document.images].map(img=>[img.currentSrc,!!visible(img)]);
+    return JSON.stringify([document.body.innerText,style.color,style.backgroundColor,scrollX,scrollY,images,
+      state,el.isConnected,el.disabled,!!visible(el),document.activeElement?.matches("input,textarea,select,[contenteditable=true]")]);
+  };
+  const failures=[];
+  for(let n=0;n<32 && failures.length<3;n++){
+    const modal=document.querySelector('dialog[open], [aria-modal=true]:not([hidden])');
+    const el=[...(modal&&visible(modal)?modal:document).querySelectorAll(selector)].find(eligible);
+    if(!el)break;
+    seen.add(el);
+    const label=(el.getAttribute("aria-label")||el.innerText?.trim()||el.value||el.title||el.localName).replace(/\s+/g," ").slice(0,54);
+    const name="Buton “"+label+"”"+(el.id?"#"+el.id.slice(0,32):"");
+    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    const r=el.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    if(!hit || !el.contains(hit)){
+      if(getComputedStyle(el).pointerEvents==="none")failures.push(name+": tıklama CSS ile engelli");
+      else if(hit && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight)
+        failures.push(name+": üstünü kapatan öğe "+hit.localName+(hit.id?"#"+hit.id.slice(0,32):""));
+      continue;
+    }
+    const before=snapshot(el);
+    el.click();
+    await new Promise(resolve=>setTimeout(resolve,300));
+    if(before===snapshot(el))failures.push(name+": tıklama sonrası görünür tepki yok");
+  }
+  return failures;
+}
+
 // Serialized into the opaque frame. Keep the identifier out of the page's DOM.
-function measure(id){
+function measure(id,probe){
   const send=parent.postMessage.bind(parent);
   document.currentScript?.remove();
   const errors=[];
@@ -29,7 +78,9 @@ function measure(id){
   }
   addEventListener("error",e=>record("JS "+(e?.lineno??"?")+":"+(e?.colno??"?")+" "+(e?.message||"hata")));
   addEventListener("unhandledrejection",e=>record("Promise: "+(e.reason?.message||"reddedildi")));
-  addEventListener("load",()=>setTimeout(()=>{
+  addEventListener("submit",e=>e.preventDefault(),true);
+  addEventListener("click",e=>{if(e.target.closest?.("a[href]"))e.preventDefault();},true);
+  addEventListener("load",()=>setTimeout(async()=>{
     const d=document.documentElement;
     if(!document.body?.innerText.trim())errors.push("Görünür metin yok");
     if(d.scrollWidth>innerWidth+2){
@@ -41,6 +92,10 @@ function measure(id){
         offender=el.localName+(el.id?"#"+el.id:el.classList.length?"."+el.classList[0]:"");
       }
       errors.push("Yatay taşma: "+(d.scrollWidth-innerWidth)+"px; içerik "+d.scrollWidth+"px; öğe "+offender.slice(0,80));
+    }
+    if(!errors.length){
+      try{errors.push(...await probe());}
+      catch{send({id,w:innerWidth,ok:false,detail:"Buton ölçümü tamamlanamadı"},"*");return;}
     }
     send({id,w:innerWidth,ok:!errors.length,detail:errors.join("; ")},"*");
   },1000));
@@ -67,7 +122,7 @@ function receive(id,width,endpoint){
 export function screenDocument(html,width,endpoint){
   const id=crypto.randomUUID();
   const probe='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; form-action \'none\'; base-uri \'none\'">'+
-    '<script>('+measure.toString()+')("'+id+'");</script>';
+    '<script>('+measure.toString()+')("'+id+'",'+probeControls.toString()+');</script>';
   const content=html.replace(/<head\b[^>]*>/i,s=>s+probe).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
   return '<!doctype html><meta charset="utf-8"><body><output id="status">Ölçülüyor</output><br>'+
     '<script>('+receive.toString()+')("'+id+'",'+width+','+JSON.stringify(endpoint)+');</script>'+
@@ -143,7 +198,7 @@ async function measureScreen(html,width,launch,browser){
         if(report.width!==width || typeof report.ok!=="boolean" || typeof report.detail!=="string" ||
             report.ok!==(report.detail.length===0))throw Error();
         res.writeHead(204).end();
-        finish({ok:report.ok,detail:report.detail.slice(0,520)});
+        finish(report.detail==="Buton ölçümü tamamlanamadı"?{issue:report.detail}:{ok:report.ok,detail:report.detail.slice(0,520)});
       }catch{
         res.writeHead(400).end();
         finish({issue:"Ölçüm biçimi veya ekran genişliği uyuşmadı"});
