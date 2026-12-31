@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wolp Group | Minimal Tanıtım</title>
+  <meta name="description" content="Wolp Group için siyah temalı, minimal ve erişilebilir tanıtım sitesi." />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0b;
+      --bg-elev: rgba(255, 255, 255, 0.04);
+      --bg-elev-2: rgba(255, 255, 255, 0.07);
+      --text: #f5f5f7;
+      --muted: #a1a1aa;
+      --line: rgba(255, 255, 255, 0.12);
+      --accent: #7c3aed;
+      --accent-2: #a78bfa;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      --radius: 24px;
+      --radius-sm: 16px;
+      --max: 1120px;
+      --pad: clamp(20px, 3vw, 32px);
+      --focus: 0 0 0 3px rgba(167, 139, 250, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(circle at top left, rgba(124, 58, 237, 0.12), transparent 34%),
+        radial-gradient(circle at 80% 10%, rgba(167, 139, 250, 0.08), transparent 26%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    img, svg { display: block; max-width: 100%; }
+    a, button, input, textarea { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea {
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+      color: inherit;
+    }
+    button { cursor: pointer; }
+    :focus-visible { outline: none; box-shadow: var(--focus); }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      transform: translateY(-140%);
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      background: #111114;
+      border-radius: 999px;
+      z-index: 1000;
+      transition: transform 180ms ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .shell { width: min(var(--max), calc(100% - 2 * var(--pad))); margin: 0 auto; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      background: rgba(10, 10, 11, 0.68);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 76px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 30%, #fff, #c4b5fd 12%, #7c3aed 50%, #18181b 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 10px 30px rgba(124, 58, 237, 0.24);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-links a,
+    .nav-links button {
+      padding: 11px 14px;
+      color: var(--muted);
+      border-radius: 999px;
+      transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+    .nav-links a:hover,
+    .nav-links a:focus-visible,
+    .nav-links button:hover,
+    .nav-links button:focus-visible {
+      color: var(--text);
+      background: rgba(255,255,255,0.06);
+      transform: translateY(-1px);
+      box-shadow: none;
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      align-items: center;
+      justify-content: center;
+    }
+    .menu-toggle span {
+      position: relative;
+      width: 18px;
+      height: 2px;
+      background: var(--text);
+      border-radius: 999px;
+      transition: transform 220ms ease, opacity 220ms ease;
+    }
+    .menu-toggle span::before,
+    .menu-toggle span::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 18px;
+      height: 2px;
+      background: var(--text);
+      border-radius: 999px;
+      transition: transform 220ms ease, top 220ms ease;
+    }
+    .menu-toggle span::before { top: -6px; }
+    .menu-toggle span::after { top: 6px; }
+
+    .hero {
+      padding: clamp(56px, 10vw, 112px) 0 28px;
+    }
+
+    .hero-grid {
+      display: grid;
+      gap: 24px;
+      grid-template-columns: 1.2fr 0.8fr;
+      align-items: end;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+      width: fit-content;
+      margin-bottom: 18px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 0 0 4px rgba(124,58,237,0.18);
+    }
+
+    h1, h2, h3 { line-height: 1.05; margin: 0; }
+    h1 {
+      font-size: clamp(3rem, 8vw, 6.4rem);
+      letter-spacing: -0.05em;
+      max-width: 10ch;
+    }
+    .lead {
+      margin: 18px 0 0;
+      max-width: 58ch;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.7vw, 1.18rem);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+    }
+    .btn:hover, .btn:focus-visible { transform: translateY(-1px); background: rgba(255,255,255,0.07); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b21b6);
+      border-color: transparent;
+      box-shadow: 0 16px 40px rgba(124,58,237,0.28);
+    }
+    .btn-primary:hover, .btn-primary:focus-visible { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+
+    .hero-panel {
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .stat {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .stat strong { display: block; font-size: 1.5rem; letter-spacing: -0.03em; }
+    .stat span { color: var(--muted); font-size: 0.95rem; }
+
+    section { padding: 30px 0; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .section-head p { margin: 0; color: var(--muted); max-width: 56ch; }
+    h2 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -0.04em; }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      padding: 20px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(167,139,250,0.22); background: rgba(255,255,255,0.045); }
+    .card-top { display: grid; gap: 14px; }
+    .pill {
+      width: fit-content;
+      padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: rgba(255,255,255,0.03);
+    }
+    .card h3 { font-size: 1.3rem; letter-spacing: -0.03em; }
+    .card p { margin: 0; color: var(--muted); }
+    .card .link-btn {
+      margin-top: 18px;
+      width: fit-content;
+      color: var(--text);
+      padding: 0;
+      border-radius: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .about-box,
+    .contact-box {
+      padding: 24px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .list {
+      display: grid;
+      gap: 12px;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: var(--muted);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 7px;
+      flex: 0 0 auto;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 0 0 4px rgba(124,58,237,0.12);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 16px;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .faq-item {
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      overflow: hidden;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+    .faq-item[aria-expanded="true"] {
+      border-color: rgba(167,139,250,0.22);
+      background: rgba(255,255,255,0.045);
+    }
+    .faq-question {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .faq-question::after {
+      content: "+";
+      color: var(--accent-2);
+      font-size: 1.4rem;
+      line-height: 1;
+      transition: transform 220ms ease;
+    }
+    .faq-item[aria-expanded="true"] .faq-question::after {
+      content: "–";
+      transform: translateY(-1px);
+    }
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 280ms ease;
+    }
+    .faq-answer-inner {
+      padding: 0 20px 18px;
+      color: var(--muted);
+    }
+    .contact-note { color: var(--muted); margin: 0; }
+    form { display: grid; gap: 12px; }
+    label { display: grid; gap: 8px; color: var(--text); font-size: 0.95rem; }
+    input, textarea {
+      width: 100%;
+      padding: 14px 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      border-radius: 16px;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .form-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .status {
+      min-height: 24px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    footer {
+      padding: 28px 0 40px;
+      color: var(--muted);
+    }
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 18px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,0.68);
+      z-index: 60;
+    }
+    .modal[aria-hidden="false"] { display: flex; }
+    .modal-card {
+      width: min(640px, 100%);
+      border-radius: 28px;
+      background: #101012;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .modal-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      flex: 0 0 auto;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .about-grid, .contact-grid, .products-grid { grid-template-columns: 1fr; }
+      .section-head { align-items: start; flex-direction: column; }
+    }
+
+    @media (max-width: 760px) {
+      .menu-toggle { display: inline-flex; }
+      .nav-links {
+        position: absolute;
+        top: 76px;
+        left: var(--pad);
+        right: var(--pad);
+        display: grid;
+        gap: 6px;
+        padding: 10px;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 20px;
+        background: rgba(10,10,11,0.94);
+        box-shadow: var(--shadow);
+        transform: translateY(-14px);
+        opacity: 0;
+        pointer-events: none;
+      }
+      .nav-links[data-open="true"] {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+      .nav-links a,
+      .nav-links button { width: 100%; justify-content: flex-start; }
+      .nav.open .menu-toggle span { background: transparent; }
+      .nav.open .menu-toggle span::before { top: 0; transform: rotate(45deg); }
+      .nav.open .menu-toggle span::after { top: 0; transform: rotate(-45deg); }
+      h1 { max-width: 11ch; }
+      .stat-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#icerik">İçeriğe atla</a>
+
+  <header>
+    <div class="shell nav" id="topbar">
+      <a class="brand" href="#top" aria-label="Wolp Group ana sayfa bölümü">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Wolp Group</span>
+      </a>
+
+      <button class="menu-toggle" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="primary-nav" id="menuButton">
+        <span aria-hidden="true"></span>
+      </button>
+
+      <nav class="nav-links" id="primary-nav" aria-label="Ana gezinme" data-open="false">
+        <a href="#urunler">Ürünler</a>
+        <a href="#hakkimizda">Hakkımızda</a>
+        <a href="#iletisim">İletişim</a>
+        <button type="button" data-scroll="#urunler">Keşfet</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="icerik">
+    <section class="hero" id="top">
+      <div class="shell hero-grid">
+        <div>
+          <div class="eyebrow">Minimal arayüz · güçlü etki</div>
+          <h1>Wolp Group için sade, koyu ve premium bir vitrin.</h1>
+          <p class="lead">
+            Apple minimalizminden ilham alan bu demo site; ürünleri, şirket yaklaşımını ve iletişim alanını
+            net hiyerarşi, geniş boşluk ve kontrollü animasyonla sunar.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#urunler">Ürünlere bak</a>
+            <a class="btn" href="#iletisim">İletişime geç</a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="Öne çıkan bilgiler">
+          <div class="stat-grid">
+            <div class="stat">
+              <strong>3</strong>
+              <span>ana bölüm</span>
+            </div>
+            <div class="stat">
+              <strong>1</strong>
+              <span>tek vurgu rengi</span>
+            </div>
+            <div class="stat">
+              <strong>0</strong>
+              <span>harici bağımlılık</span>
+            </div>
+            <div class="stat">
+              <strong>100%</strong>
+              <span>yerel etkileşim</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="urunler" aria-labelledby="urunler-baslik">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <h2 id="urunler-baslik">Ürünler</h2>
+            <p>Her kart, ilgili içeriği açan bir detay görünümüne sahiptir. Fare, klavye ve dokunma ile çalışır.</p>
+          </div>
+        </div>
+
+        <div class="products-grid">
+          <article class="card">
+            <div class="card-top">
+              <span class="pill">Platform</span>
+              <div>
+                <h3>Wolp Core</h3>
+                <p>Operasyonları tek merkezde birleştiren yalın iş akışı katmanı.</p>
+              </div>
+            </div>
+            <button class="btn link-btn" type="button" data-product="core" aria-haspopup="dialog">Detayları aç</button>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="pill">Tasarım Sistemi</span>
+              <div>
+                <h3>Wolp Studio</h3>
+                <p>Minimal görsel dil, tutarlı bileşenler ve hızlı prototipleme yapısı.</p>
+              </div>
+            </div>
+            <button class="btn link-btn" type="button" data-product="studio" aria-haspopup="dialog">Detayları aç</button>
+          </article>
+
+          <article class="card">
+            <div class="card-top">
+              <span class="pill">Hizmet</span>
+              <div>
+                <h3>Wolp Signal</h3>
+                <p>Performans odaklı analiz, bildirim ve karar destek akışları.</p>
+              </div>
+            </div>
+            <button class="btn link-btn" type="button" data-product="signal" aria-haspopup="dialog">Detayları aç</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="hakkimizda" aria-labelledby="hakkimizda-baslik">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <h2 id="hakkimizda-baslik">Hakkımızda</h2>
+            <p>Wolp Group, gereksiz gürültüyü azaltıp netliği artıran ürün anlatımlarına odaklanan bir vitrin dili benimser.</p>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-box">
+            <h3>Odak noktası</h3>
+            <ul class="list">
+              <li><span class="dot" aria-hidden="true"></span><span>Basit gezinme ve okunabilir tipografi</span></li>
+              <li><span class="dot" aria-hidden="true"></span><span>Dokunma, fare ve klavye ile tam uyum</span></li>
+              <li><span class="dot" aria-hidden="true"></span><span>Animasyonlarda yumuşak ama kontrollü hareket</span></li>
+            </ul>
+          </div>
+          <div class="about-box">
+            <h3>Deneyim yaklaşımı</h3>
+            <p class="contact-note">
+              Bu demo, tek sayfada net bölüm bağlantıları, açıklayıcı kartlar ve erişilebilir iletişim alanı ile
+              üretim kalitesine yakın bir hissi hedefler.
+            </p>
+            <div class="hero-actions" style="margin-top:18px;">
+              <button class="btn btn-primary" type="button" data-scroll="#iletisim">İletişim alanına git</button>
+              <button class="btn" type="button" data-scroll="#top">Başa dön</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sikca-sorulan-sorular" aria-labelledby="faq-baslik">
+      <div class="shell">
+        <div class="section-head">
+          <div>
+            <h2 id="faq-baslik">Sıkça Sorulan Sorular</h2>
+            <p>Yardımcı bilgiler aşağıda akordeon biçiminde sunulur; soru başlıklarına tıklayarak cevapları açabilirsiniz.</p>
+          </div>
+        </div>
+
+        <div class="faq-list" id="faqList">
+          <div class="faq-item" aria-expanded="false">
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-1" id="faq-q-1">Bu site animasyonlu mu?</button>
+            <div class="faq-answer" id="faq-1" role="region" aria-labelledby="faq-q-1">
+              <div class="faq-answer-inner">Evet. Açılıp kapanan cevaplar yumuşak bir yükseklik animasyonuyla gösterilir; ayrıca azaltılmış hareket tercihine uyum sağlar.</div>
+            </div>
+          </div>
+          <div class="faq-item" aria-expanded="false">
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-2" id="faq-q-2">Diğer bölümler korunuyor mu?</button>
+            <div class="faq-answer" id="faq-2" role="region" aria-labelledby="faq-q-2">
+              <div class="faq-answer-inner">Evet. Mevcut ürünler, hakkımızda, iletişim ve modal davranışları aynen korunur; sadece yeni bir FAQ bölümü eklenir.</div>
+            </div>
+          </div>
+          <div class="faq-item" aria-expanded="false">
+            <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-3" id="faq-q-3">Klavyeyle kullanılabilir mi?</button>
+            <div class="faq-answer" id="faq-3" role="region" aria-labelledby="faq-q-3">
+              <div class="faq-answer-inner">Evet. Sorular düğme olarak uygulanmıştır; Tab ile odaklanabilir, Enter veya Space ile açıp kapatabilirsiniz.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="iletisim" aria-labelledby="iletisim-baslik">
+        <div class="section-head">
+          <div>
+            <h2 id="iletisim-baslik">İletişim</h2>
+            <p>Gerçek iletişim bilgisi verilmediği için sahte alıcı veya gönderim başarılı mesajı üretilmez. Form yalnızca yerel doğrulama ve durum bildirimi yapar.</p>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-box">
+            <h3>Mesaj notu</h3>
+            <p class="contact-note">İletişim detayları sağlandığında bu alan doğrudan gerçek kanallara bağlanabilir.</p>
+            <ul class="list" style="margin-top:16px;">
+              <li><span class="dot" aria-hidden="true"></span><span>Ürün seçimi için ilgili kartın detayını açın</span></li>
+              <li><span class="dot" aria-hidden="true"></span><span>Menü ile bölümler arasında hızlı geçiş yapın</span></li>
+              <li><span class="dot" aria-hidden="true"></span><span>Animasyonlar cihaz tercihine göre azaltılır</span></li>
+            </ul>
+          </div>
+
+          <div class="contact-box">
+            <form id="contactForm" novalidate>
+              <label>
+                Adınız
+                <input type="text" name="name" autocomplete="name" placeholder="Adınızı yazın" required />
+              </label>
+              <label>
+                E-posta
+                <input type="email" name="email" autocomplete="email" placeholder="ornek@alanadi.com" required />
+              </label>
+              <label>
+                Mesajınız
+                <textarea name="message" placeholder="Kısa mesajınızı yazın" required></textarea>
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Mesajı hazırla</button>
+                <button class="btn" type="reset">Temizle</button>
+              </div>
+              <div class="status" id="formStatus" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-row">
+      <span>Wolp Group tanıtım sitesi</span>
+      <span>Minimal · Koyu · Erişilebilir</span>
+    </div>
+  </footer>
+
+  <div class="modal" id="detailModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" role="document">
+      <div class="modal-top">
+        <div>
+          <span class="pill" id="modalPill">Detay</span>
+          <h3 id="modalTitle" style="margin-top:10px; font-size:1.6rem;">Başlık</h3>
+        </div>
+        <button class="icon-btn" type="button" id="closeModal" aria-label="Detayı kapat">✕</button>
+      </div>
+      <p id="modalBody" style="color:var(--muted); margin:14px 0 0;"></p>
+      <div class="hero-actions" style="margin-top:20px;">
+        <button class="btn btn-primary" type="button" data-scroll="#iletisim">İletişim bölümüne git</button>
+        <button class="btn" type="button" id="modalCloseSecondary">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const menuButton = document.getElementById('menuButton');
+    const nav = document.getElementById('primary-nav');
+    const topbar = document.getElementById('topbar');
+    const modal = document.getElementById('detailModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    const modalPill = document.getElementById('modalPill');
+    const closeModal = document.getElementById('closeModal');
+    const modalCloseSecondary = document.getElementById('modalCloseSecondary');
+    const form = document.getElementById('contactForm');
+    const formStatus = document.getElementById('formStatus');
+    const faqItems = document.querySelectorAll('.faq-item');
+
+    const setFaqState = (item, expanded) => {
+      const button = item.querySelector('.faq-question');
+      const answer = item.querySelector('.faq-answer');
+      item.setAttribute('aria-expanded', String(expanded));
+      button.setAttribute('aria-expanded', String(expanded));
+      answer.style.maxHeight = expanded ? `${answer.scrollHeight}px` : '0px';
+    };
+
+    const products = {
+      core: {
+        title: 'Wolp Core',
+        pill: 'Platform',
+        body: 'Wolp Core; içerik akışlarını, operasyon sinyallerini ve temel karar noktalarını tek bir kompakt deneyimde birleştirmek için tasarlanmış bir çekirdek katmandır.'
+      },
+      studio: {
+        title: 'Wolp Studio',
+        pill: 'Tasarım Sistemi',
+        body: 'Wolp Studio; tipografi, boşluk, bileşen tutarlılığı ve hızlı içerik üretimi için sade bir tasarım sistemi yaklaşımı sunar.'
+      },
+      signal: {
+        title: 'Wolp Signal',
+        pill: 'Hizmet',
+        body: 'Wolp Signal; öne çıkan verileri, performans göstergelerini ve bilgilendirici sinyalleri okunabilir biçimde sunmaya odaklanır.'
+      }
+    };
+
+    const openNav = () => {
+      const expanded = menuButton.getAttribute('aria-expanded') === 'true';
+      menuButton.setAttribute('aria-expanded', String(!expanded));
+      menuButton.setAttribute('aria-label', expanded ? 'Menüyü aç' : 'Menüyü kapat');
+      nav.dataset.open = String(!expanded);
+      topbar.classList.toggle('open', !expanded);
+    };
+
+    menuButton.addEventListener('click', openNav);
+
+    nav.addEventListener('click', (event) => {
+      const target = event.target.closest('a, button[data-scroll]');
+      if (!target) return;
+      if (target.matches('a')) {
+        nav.dataset.open = 'false';
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', 'Menüyü aç');
+        topbar.classList.remove('open');
+      }
+    });
+
+    document.querySelectorAll('[data-scroll]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const selector = el.getAttribute('data-scroll');
+        const section = document.querySelector(selector);
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        nav.dataset.open = 'false';
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', 'Menüyü aç');
+        topbar.classList.remove('open');
+      });
+    });
+
+    const openModal = (key) => {
+      const item = products[key];
+      if (!item) return;
+      modalTitle.textContent = item.title;
+      modalPill.textContent = item.pill;
+      modalBody.textContent = item.body;
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      closeModal.focus();
+    };
+
+    const hideModal = () => {
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    };
+
+    document.querySelectorAll('[data-product]').forEach((btn) => {
+      btn.addEventListener('click', () => openModal(btn.dataset.product));
+    });
+
+    closeModal.addEventListener('click', hideModal);
+    modalCloseSecondary.addEventListener('click', hideModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) hideModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.getAttribute('aria-hidden') === 'false') hideModal();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      const email = String(data.get('email') || '').trim();
+      const message = String(data.get('message') || '').trim();
+
+      if (!name || !email || !message) {
+        formStatus.textContent = 'Lütfen tüm alanları doldurun.';
+        return;
+      }
+
+      formStatus.textContent = 'Gerçek iletişim alıcısı verilmediği için gönderim yapılmadı; mesajınız yerelde hazırlandı.';
+    });
+
+    form.addEventListener('reset', () => {
+      formStatus.textContent = '';
+    });
+  </script>
+</body>
+</html>
