@@ -1,0 +1,232 @@
+:root {
+  color-scheme: dark;
+  --wolp-bg: #050505;
+  --wolp-bg-elevated: rgba(255, 255, 255, 0.04);
+  --wolp-surface: rgba(255, 255, 255, 0.06);
+  --wolp-surface-strong: rgba(255, 255, 255, 0.1);
+  --wolp-border: rgba(255, 255, 255, 0.12);
+  --wolp-border-strong: rgba(255, 255, 255, 0.18);
+  --wolp-text: rgba(255, 255, 255, 0.96);
+  --wolp-text-soft: rgba(255, 255, 255, 0.72);
+  --wolp-text-muted: rgba(255, 255, 255, 0.54);
+  --wolp-accent: #ffffff;
+  --wolp-accent-soft: rgba(255, 255, 255, 0.12);
+  --wolp-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  --wolp-radius-xl: 32px;
+  --wolp-radius-lg: 24px;
+  --wolp-radius-md: 16px;
+  --wolp-radius-sm: 12px;
+  --wolp-page-padding: clamp(1rem, 2vw, 2rem);
+  --wolp-container: 1180px;
+  --wolp-transition: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wolp-transition-slow: 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.09), transparent 34%),
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05), transparent 22%),
+    linear-gradient(180deg, #090909 0%, #030303 45%, #000000 100%);
+  color: var(--wolp-text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.wolp-shell {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+.wolp-container {
+  width: min(var(--wolp-container), calc(100% - (var(--wolp-page-padding) * 2)));
+  margin: 0 auto;
+}
+
+.wolp-section {
+  position: relative;
+  padding: clamp(4rem, 7vw, 7rem) 0;
+}
+
+.wolp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--wolp-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--wolp-text-soft);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wolp-kicker::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.07);
+}
+
+.wolp-title {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 4.75rem);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+  color: var(--wolp-text);
+}
+
+.wolp-lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--wolp-text-soft);
+  font-size: clamp(1rem, 1.4vw, 1.16rem);
+  line-height: 1.7;
+}
+
+.wolp-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.wolp-surface {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--wolp-border);
+  border-radius: var(--wolp-radius-xl);
+  box-shadow: var(--wolp-shadow);
+  backdrop-filter: blur(18px);
+}
+
+.wolp-surface:hover {
+  border-color: var(--wolp-border-strong);
+}
+
+.wolp-divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+}
+
+.wolp-ambient {
+  position: absolute;
+  inset: auto auto 0 0;
+  width: min(78vw, 48rem);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08), transparent 68%);
+  filter: blur(18px);
+  opacity: 0.85;
+  pointer-events: none;
+  animation: wolp-float 14s ease-in-out infinite;
+}
+
+.wolp-ambient--top {
+  top: -14rem;
+  right: -10rem;
+  left: auto;
+  bottom: auto;
+  width: min(58vw, 40rem);
+  animation-duration: 18s;
+}
+
+.wolp-ambient--mid {
+  top: 28%;
+  left: -12rem;
+  width: min(46vw, 30rem);
+  animation-duration: 22s;
+  animation-direction: reverse;
+}
+
+.wolp-fade-up {
+  animation: wolp-fade-up 700ms var(--wolp-transition) both;
+}
+
+.wolp-fade-in {
+  animation: wolp-fade-in 700ms var(--wolp-transition) both;
+}
+
+@keyframes wolp-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wolp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes wolp-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, 18px, 0) scale(1.03);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --wolp-page-padding: 1rem;
+  }
+
+  .wolp-section {
+    padding: 3.5rem 0;
+  }
+
+  .wolp-title {
+    letter-spacing: -0.045em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
