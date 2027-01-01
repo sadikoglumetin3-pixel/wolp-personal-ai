@@ -22,7 +22,7 @@ function projectRoot(directory,root){
 // Serialized into the opaque frame. Test local interactions only, never submit forms.
 export async function probeControls(){
   const seen=new WeakSet();
-  const selector='button, input[type=button], [role=button], a[href], details > summary';
+  const selector='button, input[type=button], [role=button], [role=tab], a[href], details > summary';
   const visible=el=>el.getClientRects().length && getComputedStyle(el).visibility==="visible" &&
     !el.closest('[inert], [hidden]') && (!el.checkVisibility||el.checkVisibility({opacityProperty:true}));
   const eligible=el=>{
@@ -30,7 +30,7 @@ export async function probeControls(){
     if((el.form && ["submit","reset","image"].includes(el.type))||el.closest('[aria-hidden=true]'))return false;
     if(el.localName==="a"){
       const href=el.getAttribute("href")?.trim()??"";
-      if(href && href!=="#" && !/^javascript:\s*(?:void\s*\(\s*0\s*\))?;?$/i.test(href))return false;
+      if(el.matches("[download]") || (href && !href.startsWith("#") && !/^javascript:\s*(?:void\s*\(\s*0\s*\))?;?$/i.test(href)))return false;
     }
     return true;
   };
@@ -73,50 +73,111 @@ export async function probeControls(){
     return state;
   }
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  for(let n=0;n<32 && failures.length<3;n++){
-    const modal=document.querySelector('dialog[open], [aria-modal=true]:not([hidden])');
-    const controls=[...(modal&&visible(modal)?modal:document).querySelectorAll(selector)];
-    const el=controls.find(node=>eligible(node) && (node.localName==="summary" || node.getAttribute("aria-expanded")!=null)) || controls.find(eligible);
-    if(!el)break;
+  const shown=node=>node?.isConnected && visible(node) && node.getBoundingClientRect().height>0 &&
+    !node.closest('[aria-hidden=true]');
+  const inView=node=>{
+    if(!shown(node))return false;
+    const r=node.getBoundingClientRect();
+    return r.top<innerHeight && r.bottom>0 && r.left<innerWidth && r.right>0;
+  };
+  const isTab=node=>node.getAttribute("role")==="tab";
+  const isToggle=node=>node.localName==="summary" || node.getAttribute("aria-expanded")!=null;
+  // Test inactive tabs first so that the initial selection also gets exercised.
+  const choose=nodes=>nodes.find(el=>isTab(el) && el.getAttribute("aria-selected")!=="true") ||
+    nodes.find(isToggle) || nodes[0];
+  const maxFailures=6;
+  let remaining=48;
+  async function exercise(el){
+    if(--remaining<0)throw Error("Kontrol sınırı");
     seen.add(el);
     const label=(el.getAttribute("aria-label")||el.innerText?.trim()||el.value||el.title||el.localName).replace(/\s+/g," ").slice(0,54);
     const name="Buton “"+label+"”"+(el.id?"#"+el.id.slice(0,32):"");
-    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
-    const r=el.getBoundingClientRect();
-    const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-    if(!hit || !el.contains(hit)){
-      if(getComputedStyle(el).pointerEvents==="none")failures.push(name+": tıklama CSS ile engelli");
-      else if(hit && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight)
-        failures.push(name+": üstünü kapatan öğe "+hit.localName+(hit.id?"#"+hit.id.slice(0,32):""));
-      continue;
+    const reachable=()=>{
+      el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+      const r=el.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+      if(hit && el.contains(hit))return true;
+      failures.push(name+(getComputedStyle(el).pointerEvents==="none"?": tıklama CSS ile engelli":
+        hit?": üstünü kapatan öğe "+hit.localName+(hit.id?"#"+hit.id.slice(0,32):""):": ekran dışında, tıklanamıyor"));
+      return false;
+    };
+    if(!reachable())return;
+    const targetId=el.getAttribute("aria-controls")?.trim();
+    const href=el.localName==="a"?el.getAttribute("href")?.trim():"";
+    if(isTab(el)){
+      const group=el.closest('[role=tablist]');
+      el.click();
+      await wait(350);
+      const otherActive=group && [...group.querySelectorAll('[role=tab]')].some(t=>t!==el &&
+        (t.getAttribute("aria-selected")==="true" || shown(document.getElementById(t.getAttribute("aria-controls")))));
+      if(!targetId || !shown(document.getElementById(targetId)) || el.getAttribute("aria-selected")!=="true" || otherActive)
+        failures.push(name+": sekme kendi panelini tek başına açmadı (#"+(targetId||"hedef yok")+")");
+      return;
+    }
+    if(href?.startsWith("#") && href.length>1 && !isToggle(el)){
+      let id;
+      try{id=decodeURIComponent(href.slice(1));}catch{failures.push(name+": geçersiz bölüm adresi");return;}
+      el.click();
+      await wait(300);
+      const target=document.getElementById(id);
+      if(!inView(target))await wait(500);
+      if(!inView(target) || [...document.querySelectorAll("[id]")].filter(n=>n.id===id).length!==1)
+        failures.push(name+": "+href.slice(0,48)+" hedefi eksik, tekrarlı veya ekranda görünmüyor");
+      return;
     }
     const read=disclosure(el);
     const initial=read?.();
     const before=snapshot(el);
     el.click();
-    await wait(read?250:300);
+    await wait(read?350:300);
     if(!read){
       if(before===snapshot(el))failures.push(name+": tıklama sonrası görünür tepki yok");
-      continue;
+      return;
     }
     const changed=read();
     if(changed==null || initial==null || changed===initial){
       failures.push(name+": ilk tıklamada panel durumu değişmedi veya görünürlük uyuşmadı");
-      continue;
+      return;
     }
     if(!el.isConnected || !visible(el) || el.matches(':disabled, [aria-disabled=true]')){
       failures.push(name+": ikinci tıklamada kontrol kullanılamıyor");
-      continue;
+      return;
     }
-    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
-    const again=el.getBoundingClientRect();
-    if(!el.contains(document.elementFromPoint(again.left+again.width/2,again.top+again.height/2))){
-      failures.push(name+": ikinci tıklamada kontrolün üzeri kapalı");
-      continue;
-    }
+    if(!reachable())return;
     el.click();
-    await wait(250);
-    if(read()!==initial)failures.push(name+": ikinci tıklamada panel ilk durumuna dönmedi");
+    await wait(350);
+    if(read()!==initial){
+      failures.push(name+": ikinci tıklamada panel ilk durumuna dönmedi");
+      return;
+    }
+    // After checking both directions, revisit the menu for each action.
+    // A link can close its own menu, hiding the rest from a flat DOM scan.
+    const panel=()=>targetId?document.getElementById(targetId):el.localName==="summary"?el.closest("details"):null;
+    const children=()=>[...(panel()?.querySelectorAll?.(selector)??[])].filter(n=>n!==el && !seen.has(n));
+    if(initial!==false || (panel() && !children().length))return;
+    async function toggle(expected){
+      if(!el.isConnected || !visible(el) || !reachable())return false;
+      el.click();
+      await wait(350);
+      if(read()===expected)return true;
+      failures.push(name+": alt öğeler denendiğinde panel tekrar açılıp kapanmadı");
+      return false;
+    }
+    if(!targetId && el.localName!=="summary")return;
+    while(failures.length<maxFailures){
+      if(read()!==true && !await toggle(true))return;
+      const child=choose(children().filter(eligible));
+      if(!child)break;
+      await exercise(child);
+      if(!children().length)break;
+    }
+    if(read()===true)await toggle(false);
+  }
+  while(failures.length<maxFailures){
+    const modal=document.querySelector('dialog[open], [aria-modal=true]:not([hidden])');
+    const el=choose([...(modal&&visible(modal)?modal:document).querySelectorAll(selector)].filter(eligible));
+    if(!el)break;
+    await exercise(el);
   }
   return failures;
 }
@@ -132,7 +193,15 @@ function measure(id,probe){
   addEventListener("error",e=>record("JS "+(e?.lineno??"?")+":"+(e?.colno??"?")+" "+(e?.message||"hata")));
   addEventListener("unhandledrejection",e=>record("Promise: "+(e.reason?.message||"reddedildi")));
   addEventListener("submit",e=>e.preventDefault(),true);
-  addEventListener("click",e=>{if(e.target.closest?.("a[href]"))e.preventDefault();},true);
+  addEventListener("click",e=>{
+    const link=e.target.closest?.("a[href],area[href]");
+    if(!link)return;
+    e.preventDefault();
+    const href=link.getAttribute("href").trim();
+    if(href.startsWith("#") && href.length>1){
+      try{document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({behavior:"instant"});}catch{}
+    }
+  },true);
   addEventListener("load",()=>setTimeout(async()=>{
     const d=document.documentElement;
     if(!document.body?.innerText.trim())errors.push("Görünür metin yok");
@@ -164,7 +233,7 @@ function receive(id,width,endpoint){
     if(done || event.source!==document.getElementById("screen")?.contentWindow ||
        event.origin!=="null" || m?.id!==id || typeof m.ok!=="boolean" || typeof m.detail!=="string")return;
     done=true;
-    const detail=m.detail.slice(0,520);
+    const detail=m.detail.slice(0,1100);
     const result={width:m.w,ok:m.ok,detail};
     output.textContent=width+"px: "+(m.w!==width?"Boyut uyuşmadı":m.ok?"Geçti":detail);
     if(endpoint)fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -238,7 +307,7 @@ async function measureScreen(html,width,launch,browser){
       return;
     }
     if(!loaded || req.method!=="POST" || req.url!==endpoint || req.headers.origin!==origin ||
-       req.headers["content-type"]!=="application/json" || !(Number(req.headers["content-length"])<=4096)){
+       req.headers["content-type"]!=="application/json" || !(Number(req.headers["content-length"])<=8192)){
       res.writeHead(404).end();
       return;
     }
@@ -251,7 +320,7 @@ async function measureScreen(html,width,launch,browser){
         if(report.width!==width || typeof report.ok!=="boolean" || typeof report.detail!=="string" ||
             report.ok!==(report.detail.length===0))throw Error();
         res.writeHead(204).end();
-        finish(report.detail==="Buton ölçümü tamamlanamadı"?{issue:report.detail}:{ok:report.ok,detail:report.detail.slice(0,520)});
+        finish(report.detail==="Buton ölçümü tamamlanamadı"?{issue:report.detail}:{ok:report.ok,detail:report.detail.slice(0,1100)});
       }catch{
         res.writeHead(400).end();
         finish({issue:"Ölçüm biçimi veya ekran genişliği uyuşmadı"});
@@ -262,7 +331,7 @@ async function measureScreen(html,width,launch,browser){
     server.listen(0,"127.0.0.1");
     await once(server,"listening");
     origin="http://127.0.0.1:"+server.address().port;
-    timer=setTimeout(()=>finish({issue:loaded?"Sayfa açıldı ancak ölçüm zaman aşımına uğradı":"Test sayfası açılmadı"}),20000);
+    timer=setTimeout(()=>finish({issue:loaded?"Sayfa açıldı ancak ölçüm zaman aşımına uğradı":"Test sayfası açılmadı"}),75000);
     child=browser==="Firefox" ? launch("firefox",["-headless","-no-remote","-profile",profile,origin+path],{env:testEnv(),stdio:"ignore"}) : launch("google-chrome",["--headless","--disable-gpu","--disable-background-networking","--no-first-run",
       "--no-default-browser-check","--window-size=1600,1000","--user-data-dir="+profile,origin+path],
       {env:testEnv(),stdio:"ignore"});
