@@ -22,7 +22,7 @@ function projectRoot(directory,root){
 // Serialized into the opaque frame. Test local interactions only, never submit forms.
 export async function probeControls(){
   const seen=new WeakSet();
-  const selector='button, input[type=button], [role=button], a[href]';
+  const selector='button, input[type=button], [role=button], a[href], details > summary';
   const visible=el=>el.getClientRects().length && getComputedStyle(el).visibility==="visible" &&
     !el.closest('[inert], [hidden]') && (!el.checkVisibility||el.checkVisibility({opacityProperty:true}));
   const eligible=el=>{
@@ -44,9 +44,39 @@ export async function probeControls(){
       state,el.isConnected,el.disabled,!!visible(el),document.activeElement?.matches("input,textarea,select,[contenteditable=true]")]);
   };
   const failures=[];
+  // For disclosures, scrolling, incidental animation or an icon changing is
+  // not evidence that the requested panel actually appeared and disappeared.
+  function disclosure(el){
+    const details=el.localName==="summary" ? el.closest("details") : null;
+    const expanded=el.getAttribute("aria-expanded");
+    const faq=el.closest('[id="sss" i], [id*="faq" i], [class*="faq" i], [class*="accordion" i], .sss');
+    if(!details && !faq && expanded==null)return null;
+    const id=el.getAttribute("aria-controls")?.trim();
+    const rendered=node=>visible(node) && node.getBoundingClientRect().height>0;
+    const state=()=>{
+      if(details){
+        const children=[...details.children].filter(node=>node!==el && !node.matches("script,style"));
+        if(details.open && !(children.some(rendered) || [...details.childNodes].some(n=>n.nodeType===3 && n.textContent.trim())))return null;
+        return details.open;
+      }
+      const aria=el.getAttribute("aria-expanded");
+      const panel=id && !/\s/.test(id) ? document.getElementById(id) : null;
+      if(id && !panel && aria!=="false")return null;
+      if(panel){
+        const open=!!(panel.isConnected && rendered(panel) && panel.getAttribute("aria-hidden")!=="true");
+        if(aria!=null && aria!==String(open))return null;
+        return open;
+      }
+      if(faq)return faq.innerText.replace(el.innerText,"").trim();
+      return aria==="true"?true:aria==="false"?false:null;
+    };
+    return state;
+  }
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   for(let n=0;n<32 && failures.length<3;n++){
     const modal=document.querySelector('dialog[open], [aria-modal=true]:not([hidden])');
-    const el=[...(modal&&visible(modal)?modal:document).querySelectorAll(selector)].find(eligible);
+    const controls=[...(modal&&visible(modal)?modal:document).querySelectorAll(selector)];
+    const el=controls.find(node=>eligible(node) && (node.localName==="summary" || node.getAttribute("aria-expanded")!=null)) || controls.find(eligible);
     if(!el)break;
     seen.add(el);
     const label=(el.getAttribute("aria-label")||el.innerText?.trim()||el.value||el.title||el.localName).replace(/\s+/g," ").slice(0,54);
@@ -60,10 +90,33 @@ export async function probeControls(){
         failures.push(name+": üstünü kapatan öğe "+hit.localName+(hit.id?"#"+hit.id.slice(0,32):""));
       continue;
     }
+    const read=disclosure(el);
+    const initial=read?.();
     const before=snapshot(el);
     el.click();
-    await new Promise(resolve=>setTimeout(resolve,300));
-    if(before===snapshot(el))failures.push(name+": tıklama sonrası görünür tepki yok");
+    await wait(read?250:300);
+    if(!read){
+      if(before===snapshot(el))failures.push(name+": tıklama sonrası görünür tepki yok");
+      continue;
+    }
+    const changed=read();
+    if(changed==null || initial==null || changed===initial){
+      failures.push(name+": ilk tıklamada panel durumu değişmedi veya görünürlük uyuşmadı");
+      continue;
+    }
+    if(!el.isConnected || !visible(el) || el.matches(':disabled, [aria-disabled=true]')){
+      failures.push(name+": ikinci tıklamada kontrol kullanılamıyor");
+      continue;
+    }
+    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    const again=el.getBoundingClientRect();
+    if(!el.contains(document.elementFromPoint(again.left+again.width/2,again.top+again.height/2))){
+      failures.push(name+": ikinci tıklamada kontrolün üzeri kapalı");
+      continue;
+    }
+    el.click();
+    await wait(250);
+    if(read()!==initial)failures.push(name+": ikinci tıklamada panel ilk durumuna dönmedi");
   }
   return failures;
 }
