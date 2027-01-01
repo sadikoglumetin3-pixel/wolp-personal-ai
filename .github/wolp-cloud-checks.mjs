@@ -25,8 +25,11 @@ export async function probeControls(){
   const selector='button, input[type=button], [role=button], [role=tab], a[href], details > summary';
   const visible=el=>el.getClientRects().length && getComputedStyle(el).visibility==="visible" &&
     !el.closest('[inert], [hidden]') && (!el.checkVisibility||el.checkVisibility({opacityProperty:true}));
+  const isSkip=el=>el.localName==="a" && /^#.+/.test(el.getAttribute("href")?.trim()??"") &&
+    /^(?:skip to (?:the )?(?:main )?content|(?:ana )?i[cç]eri[gğ]e (?:atla|ge[cç]))$/.test(
+      (el.getAttribute("aria-label")||el.textContent||"").trim().toLowerCase().replace(/\u0307/g,"").replace(/\s+/g," "));
   const eligible=el=>{
-    if(seen.has(el)||el.matches(':disabled, [aria-disabled=true]')||!visible(el))return false;
+    if(seen.has(el)||el.matches(':disabled, [aria-disabled=true]')||(!visible(el)&&!isSkip(el)))return false;
     if((el.form && ["submit","reset","image"].includes(el.type))||el.closest('[aria-hidden=true]'))return false;
     if(el.localName==="a"){
       const href=el.getAttribute("href")?.trim()??"";
@@ -101,9 +104,35 @@ export async function probeControls(){
         hit?": üstünü kapatan öğe "+hit.localName+(hit.id?"#"+hit.id.slice(0,32):""):": ekran dışında, tıklanamıyor"));
       return false;
     };
-    if(!reachable())return;
-    const targetId=el.getAttribute("aria-controls")?.trim();
     const href=el.localName==="a"?el.getAttribute("href")?.trim():"";
+    async function checkTarget(){
+      let id;
+      try{id=decodeURIComponent(href.slice(1));}catch{failures.push(name+": geçersiz bölüm adresi");return;}
+      el.click();
+      await wait(300);
+      const target=document.getElementById(id);
+      if(!inView(target))await wait(500);
+      if(!inView(target) || [...document.querySelectorAll("[id]")].filter(n=>n.id===id).length!==1)
+        failures.push(name+": "+href.slice(0,48)+" hedefi eksik, tekrarlı veya ekranda görünmüyor");
+    }
+    // Skip links may be outside the viewport until focused. Don't give ordinary
+    // navigation links a focus workaround: a covered logo must still fail.
+    if(isSkip(el) && !isToggle(el) && !isTab(el)){
+      try{
+        el.focus({preventScroll:true,focusVisible:true});
+        await wait(350);
+        if(el.tabIndex<0 || document.activeElement!==el || !inView(el)){
+          failures.push(name+": klavye odağında görünmüyor veya Tab ile erişilemiyor");
+          return;
+        }
+        if(!reachable())return;
+        await checkTarget();
+        return;
+      }finally{
+        el.blur();
+      }
+    }else if(!reachable())return;
+    const targetId=el.getAttribute("aria-controls")?.trim();
     if(isTab(el)){
       const group=el.closest('[role=tablist]');
       el.click();
@@ -114,17 +143,7 @@ export async function probeControls(){
         failures.push(name+": sekme kendi panelini tek başına açmadı (#"+(targetId||"hedef yok")+")");
       return;
     }
-    if(href?.startsWith("#") && href.length>1 && !isToggle(el)){
-      let id;
-      try{id=decodeURIComponent(href.slice(1));}catch{failures.push(name+": geçersiz bölüm adresi");return;}
-      el.click();
-      await wait(300);
-      const target=document.getElementById(id);
-      if(!inView(target))await wait(500);
-      if(!inView(target) || [...document.querySelectorAll("[id]")].filter(n=>n.id===id).length!==1)
-        failures.push(name+": "+href.slice(0,48)+" hedefi eksik, tekrarlı veya ekranda görünmüyor");
-      return;
-    }
+    if(href?.startsWith("#") && href.length>1 && !isToggle(el))return checkTarget();
     const read=disclosure(el);
     const initial=read?.();
     const before=snapshot(el);
